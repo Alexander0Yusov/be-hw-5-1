@@ -12,6 +12,7 @@ import { MailerModule } from './modules/mailer/mailer.module';
 import { CoreModule } from './core/core.module';
 import { CoreConfig } from './core/core.config';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { TypeOrmModule } from '@nestjs/typeorm';
 
 // nest g module modules/user-accounts
 // nest g controller modules/user-accounts --no-spec
@@ -19,8 +20,18 @@ import { ThrottlerModule } from '@nestjs/throttler';
 
 @Module({
   imports: [
-    
-    
+    TypeOrmModule.forRoot({
+      type: 'postgres',
+      host: 'localhost',
+      port: 5432,
+      username: 'postgres',
+      password: 'sa',
+      database: 'bloggers_platform',
+      // entities: [__dirname + '/../**/*.entity.{ts,js}'],
+      synchronize: true, // ❗ Только для разработки
+      autoLoadEntities: true,
+    }),
+
     ThrottlerModule.forRoot({
       throttlers: [
         {
@@ -37,19 +48,15 @@ import { ThrottlerModule } from '@nestjs/throttler';
     MailerModule,
     CoreModule,
     configModule,
-
-    
   ],
   controllers: [AppController],
   providers: [AppService],
 })
 export class AppModule {
   static async forRoot(coreConfig: CoreConfig): Promise<DynamicModule> {
-    
-
     return {
       module: AppModule,
-      imports: [...(coreConfig.includeTestingModule ? [TestingModule] : [])], 
+      imports: [...(coreConfig.includeTestingModule ? [TestingModule] : [])],
     };
   }
 }

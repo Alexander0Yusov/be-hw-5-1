@@ -19,11 +19,13 @@ import { PaginatedViewDto } from '../../../core/dto/base.paginated.view-dto';
 import { GetUsersQueryParams } from '../dto/user/get-users-query-params.input-dto';
 import { UpdateUserDto } from '../dto/user/create-user-domain.dto';
 import { BasicAuthGuard } from '../guards/basic/basi-auth.guard';
+import { UsersRepository } from '../infrastructure/users.repository';
 
 @Controller('users')
 export class UsersController {
   constructor(
     private usersService: UsersService,
+    private usersRepository: UsersRepository,
     private usersQueryRepository: UsersQueryRepository,
   ) {}
 
@@ -42,12 +44,13 @@ export class UsersController {
   }
 
   @Get()
-  @UseGuards(BasicAuthGuard)
+  // @UseGuards(BasicAuthGuard)
   async getAll(
     @Query() query: GetUsersQueryParams,
-  ): Promise<PaginatedViewDto<UserViewDto[]> | null> {
+  ): Promise<PaginatedViewDto<UserViewDto[]> | string> {
     // return await this.usersQueryRepository.getAll(query);
-    return null;
+
+    return await this.usersRepository.findAll();
   }
 
   @Put(':id')

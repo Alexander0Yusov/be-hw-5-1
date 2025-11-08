@@ -1,23 +1,33 @@
 import { Controller, Delete, HttpCode, HttpStatus } from '@nestjs/common';
+import { InjectDataSource } from '@nestjs/typeorm';
+import { DataSource } from 'typeorm';
 // import { InjectConnection } from '@nestjs/mongoose';
 // import { Connection } from 'mongoose';
 
 @Controller('testing')
 export class TestingController {
-  constructor() // @InjectConnection()
-  // private readonly databaseConnection: any,
-  // Connection,
-  {}
+  constructor(@InjectDataSource() private dataSource: DataSource) {
+    // @InjectConnection()
+    // private readonly databaseConnection: any,
+    // Connection,
+  }
 
   @Delete('all-data')
   @HttpCode(HttpStatus.NO_CONTENT)
   async deleteAll() {
-    // const collections = await this.databaseConnection.listCollections();
+    const tables = [
+      'users',
+      'posts',
+      'comments',
+      'email_confirmations',
+      'password_recoveries',
+    ];
 
-    // const promises = collections.map((collection) =>
-    //   this.databaseConnection.collection(collection.name).deleteMany({}),
-    // );
-    // await Promise.all(promises);
+    const truncatePromises = tables.map((table) =>
+      this.dataSource.query(`TRUNCATE "${table}" RESTART IDENTITY CASCADE`),
+    );
+
+    await Promise.all(truncatePromises);
 
     return {
       status: 'succeeded',
