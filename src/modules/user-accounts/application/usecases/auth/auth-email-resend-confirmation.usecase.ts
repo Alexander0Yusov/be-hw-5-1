@@ -20,19 +20,16 @@ export class AuthEmailResendConfirmationUseCase
   ) {}
 
   async execute({ body }: AuthEmailResendConfirmationCommand): Promise<void> {
-    const { userId, is_confirmed } =
-      await this.usersRepository.getUserAndEmailConfirmationDataByEmailOrNotFoundFail(
-        body.email,
-      );
+    // если код использован то ошибка
+    const isEmailAlreadyConfirmed =
+      await this.usersRepository.isEmailAlreadyConfirmed(body.email);
 
-    if (is_confirmed !== null && !is_confirmed) {
-      await this.usersRepository.setIsConfirmedEmailConfirmationCode(userId);
-    }
+    if (isEmailAlreadyConfirmed) {
+      console.log(88888);
 
-    if (is_confirmed !== null && is_confirmed) {
       throw new DomainException({
         code: DomainExceptionCode.BadRequest,
-        message: 'Something wrong with email',
+        message: 'Email has been confirmed',
         extensions: [
           {
             field: 'email',
@@ -42,12 +39,18 @@ export class AuthEmailResendConfirmationUseCase
       });
     }
 
-    // этот код дублируется в регистрации и его лучше вынести в сервис
+    // нахожу негашенный код
+    const { confirmationId } =
+      await this.usersRepository.getUserAndEmailConfirmationDataByEmailOrNotFoundFail(
+        body.email,
+      );
+
     const confirmCode = uuidv4() as string;
     const expirationDate = addDays(new Date(), 2); // to env
 
-    await this.usersRepository.setEmailConfirmationCode(
-      userId,
+    // обновляю в бд код и экспирацию
+    this.usersRepository.updateEmailConfirmationCode(
+      confirmationId,
       confirmCode,
       expirationDate,
     );

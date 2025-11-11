@@ -22,7 +22,6 @@ import { CoreConfig } from 'src/core/core.config';
 import { RefreshJwtStrategy } from './guards/bearer-refresh/refresh-jwt.strategy';
 import { SessionsRepository } from './infrastructure/sessions.repository';
 import { SessionsQueryRepository } from './infrastructure/query/sessions-query.repository';
-import { Session } from './domain/session/session.entity';
 import { CreateTokensPairUseCase } from './application/usecases/auth/create-tokens-pair.usecase';
 import { CreateSessionUseCase } from './application/usecases/sessions/create-session.usecase';
 import { RevokingSessionUseCase } from './application/usecases/sessions/revoking-session.usecase';
@@ -37,6 +36,7 @@ import { DeleteUserUseCase } from './application/usecases/users/delete-user.usec
 import { AuthEmailConfirmationUseCase } from './application/usecases/auth/auth-email-confirmation.usecase';
 import { AuthEmailResendConfirmationUseCase } from './application/usecases/auth/auth-email-resend-confirmation.usecase';
 import { AuthRegisterUseCase } from './application/usecases/auth/auth-register.usecase';
+import { GetMeHandler } from './application/usecases/auth/get-me.query-handler';
 
 export const CommandHandlers = [
   CreateTokensPairUseCase,
@@ -54,18 +54,10 @@ export const CommandHandlers = [
   AuthRegisterUseCase,
 ];
 
-export const QueryHandlers = [GetAllSessionsHandler];
+export const QueryHandlers = [GetAllSessionsHandler, GetMeHandler];
 
 @Module({
-  imports: [
-    // MongooseModule.forFeature([
-    //   { name: 'User', schema: UserSchema },
-    //   { name: Session.name, schema: SessionSchema },
-    // ]),
-
-    NotificationsModule,
-    JwtModule,
-  ],
+  imports: [NotificationsModule, JwtModule],
   controllers: [UsersController, AuthController, SecurityDevicesController],
   providers: [
     UserAccountsConfig,

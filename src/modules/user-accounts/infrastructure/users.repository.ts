@@ -79,16 +79,25 @@ export class UsersRepository {
     );
   }
 
-  async setIsConfirmedEmailConfirmationCode(userId: number) {
+  async updateEmailConfirmationCode(id: number, code: string, expDate: Date) {
+    const query = `
+    UPDATE email_confirmations
+    SET confirmation_code = $1,
+        expiration_date = $2
+    WHERE id = $3
+  `;
+
+    await this.dataSource.query(query, [code, expDate, id]);
+  }
+
+  async setIsConfirmedEmailConfirmationCode(id: number) {
     await this.dataSource.query(
       `
   UPDATE public.email_confirmations
   SET is_confirmed = TRUE
-  WHERE user_id = $1
-    AND expiration_date > NOW()
-    AND is_confirmed = FALSE
+  WHERE id = $1    
   `,
-      [userId],
+      [id],
     );
   }
 
@@ -171,6 +180,7 @@ export class UsersRepository {
   async getUserAndEmailConfirmationDataByEmailOrNotFoundFail(
     email: string,
   ): Promise<{
+    confirmationId: number;
     userId: number;
     login: string;
     email: string;
@@ -183,14 +193,15 @@ export class UsersRepository {
   SELECT 
   u.id AS "userId",
   u.login,
-  u.email,    
+  u.email,
+  ec.id AS "confirmationId",    
   ec.confirmation_code,
   ec.expiration_date,
   ec.is_confirmed
 FROM public.users u
 LEFT JOIN public.email_confirmations ec 
-  ON ec.user_id = u.id 
-  AND ec.expiration_date > NOW()
+  ON ec.user_id = u.id
+  AND ec.is_confirmed = FALSE
 WHERE u.email = $1
   `,
       [email],
@@ -210,6 +221,24 @@ WHERE u.email = $1
     }
 
     return result[0];
+  }
+
+  async isEmailAlreadyConfirmed(email: string): Promise<boolean> {
+    const query = `
+  SELECT ec.*
+  FROM email_confirmations ec
+  JOIN users u ON ec.user_id = u.id
+  WHERE u.email = $1    
+    AND ec.is_confirmed = TRUE
+`;
+
+    const result = await this.dataSource.query(query, [email]);
+
+    if (result.length > 0) {
+      return true;
+    }
+
+    return false;
   }
 
   async setNewHashOrNotFoundFail(

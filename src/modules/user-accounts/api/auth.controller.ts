@@ -125,7 +125,6 @@ export class AuthController {
     await this.commandBus.execute(
       new AuthSendRecoveryPasswordCodeCommand(body),
     );
-    // return await this.authService.sendRecoveryPasswordCode(body.email);
   }
 
   @Post('new-password')
@@ -133,10 +132,6 @@ export class AuthController {
   @HttpCode(HttpStatus.NO_CONTENT)
   async newPassword(@Body() body: PasswordRecoveryDto) {
     await this.commandBus.execute(new AuthNewPasswordApplyingCommand(body));
-    // return await this.authService.newPasswordApplying(
-    //   body.newPassword,
-    //   body.recoveryCode,
-    // );
   }
 
   @Post('registration-confirmation')
@@ -151,7 +146,6 @@ export class AuthController {
   @HttpCode(HttpStatus.NO_CONTENT)
   async registrationEmailResending(@Body() body: UpdateUserDto) {
     await this.commandBus.execute(new AuthEmailResendConfirmationCommand(body));
-    // return await this.authService.resendEmailConfirmationCode(body.email);
     //поубирать устаревшие сервисы везде !!
   }
 }

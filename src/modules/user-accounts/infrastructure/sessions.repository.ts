@@ -1,8 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-
 import { DomainException } from '../../../core/exceptions/domain-exceptions';
 import { DomainExceptionCode } from '../../../core/exceptions/domain-exception-codes';
-import { Session } from '../domain/session/session.entity';
 import { DataSource } from 'typeorm';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { CreateSessionDomainDto } from '../dto/session/create-session-domain.dto';
@@ -93,13 +91,13 @@ export class SessionsRepository {
   ): Promise<CreateSessionDomainDto> {
     const result: CreateSessionDomainDto[] = await this.dataSource.query(
       `SELECT  
-  device_id AS deviceId,
-  user_id AS userId,
+  device_id AS "deviceId",
+  user_id AS "userId",
   ip,
-  device_name AS deviceName,
-  expires_at AS expiresAt,
-  last_active_date AS lastActiveDate,
-  is_revoked AS isRevoked  
+  device_name AS "deviceName",
+  expires_at AS "expiresAt",
+  last_active_date AS "lastActiveDate",
+  is_revoked AS "isRevoked"  
 FROM sessions
 WHERE device_id = $1`,
       [deviceId],
