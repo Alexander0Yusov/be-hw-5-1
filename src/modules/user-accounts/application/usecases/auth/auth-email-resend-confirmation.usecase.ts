@@ -20,37 +20,40 @@ export class AuthEmailResendConfirmationUseCase
   ) {}
 
   async execute({ body }: AuthEmailResendConfirmationCommand): Promise<void> {
-    try {
-      const { userId } =
-        await this.usersRepository.getUserAndEmailConfirmationDataByEmailOrNotFoundFail(
-          body.email,
-        );
-
-      // этот код дублируется в регистрации и его лучше вынести в сервис
-      const confirmCode = uuidv4() as string;
-      const expirationDate = addDays(new Date(), 2); // to env
-
-      await this.usersRepository.setEmailConfirmationCode(
-        userId,
-        confirmCode,
-        expirationDate,
+    const { userId, is_confirmed } =
+      await this.usersRepository.getUserAndEmailConfirmationDataByEmailOrNotFoundFail(
+        body.email,
       );
 
-      this.emailService
-        .sendConfirmationEmail(body.email, confirmCode)
-        .catch(console.error);
-    } catch (er) {
+    if (is_confirmed !== null && !is_confirmed) {
+      await this.usersRepository.setIsConfirmedEmailConfirmationCode(userId);
+    }
+
+    if (is_confirmed !== null && is_confirmed) {
       throw new DomainException({
         code: DomainExceptionCode.BadRequest,
-        message: 'Something wrong with code',
+        message: 'Something wrong with email',
         extensions: [
           {
-            field: 'code',
-            message:
-              'The confirmation code is incorrect, expired or already been applied',
+            field: 'email',
+            message: 'Email has been confirmed',
           },
         ],
       });
     }
+
+    // этот код дублируется в регистрации и его лучше вынести в сервис
+    const confirmCode = uuidv4() as string;
+    const expirationDate = addDays(new Date(), 2); // to env
+
+    await this.usersRepository.setEmailConfirmationCode(
+      userId,
+      confirmCode,
+      expirationDate,
+    );
+
+    this.emailService
+      .sendConfirmationEmail(body.email, confirmCode)
+      .catch(console.error);
   }
 }

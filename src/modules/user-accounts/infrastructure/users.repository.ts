@@ -1,6 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { InjectDataSource } from '@nestjs/typeorm';
+import { DomainException } from 'src/core/exceptions/domain-exceptions';
+import { DomainExceptionCode } from 'src/core/exceptions/domain-exception-codes';
 
 @Injectable()
 export class UsersRepository {
@@ -77,6 +79,19 @@ export class UsersRepository {
     );
   }
 
+  async setIsConfirmedEmailConfirmationCode(userId: number) {
+    await this.dataSource.query(
+      `
+  UPDATE public.email_confirmations
+  SET is_confirmed = TRUE
+  WHERE user_id = $1
+    AND expiration_date > NOW()
+    AND is_confirmed = FALSE
+  `,
+      [userId],
+    );
+  }
+
   async setNewPasswordConfirmationCode(
     userId: number,
     code: string,
@@ -91,28 +106,36 @@ export class UsersRepository {
     );
   }
 
-  async getUserAndEmailConfirmationDataOrNotFounFail(code: string): Promise<{
-    id: number;
-    user_id: number;
+  async getUserAndEmailConfirmationDataByCodeOrNotFounFail(
+    code: string,
+  ): Promise<{
+    userId: number;
+    login: string;
+    email: string;
     confirmation_code: string;
     expiration_date: Date;
     is_confirmed: boolean;
-    login: string;
-    email: string;
   }> {
     const result = await this.dataSource.query(
       `
-  SELECT ec.*, u.id AS user_id, u.login, u.email
+  SELECT 
+    u.id AS "userId",
+    u.login,
+    u.email,    
+    ec.confirmation_code,
+    ec.expiration_date,
+    ec.is_confirmed
   FROM public.email_confirmations ec
   JOIN public.users u ON ec.user_id = u.id
   WHERE ec.confirmation_code = $1
     AND ec.expiration_date > NOW()
+    AND ec.is_confirmed = FALSE
   `,
       [code],
     );
 
-    if (!result[0]) {
-      throw new NotFoundException();
+    if (!result.length) {
+      throw new NotFoundException('Code not found');
     }
 
     return result[0];
@@ -145,23 +168,6 @@ export class UsersRepository {
     return result[0];
   }
 
-  async changeEmailConfirmationStatus(code: string) {
-    const result = await this.dataSource.query(
-      `
-    UPDATE public.password_recoveries
-    SET is_confirmed = TRUE
-    WHERE confirmation_code = $1
-      AND expiration_date > NOW()
-    RETURNING *;
-    `,
-      [code],
-    );
-
-    if (result.length === 0) {
-      throw new NotFoundException('Recovery code not found or expired');
-    }
-  }
-
   async getUserAndEmailConfirmationDataByEmailOrNotFoundFail(
     email: string,
   ): Promise<{
@@ -175,23 +181,32 @@ export class UsersRepository {
     const result = await this.dataSource.query(
       `
   SELECT 
-    u.id AS userId,
-    u.login,
-    u.email,    
-    ec.confirmation_code,
-    ec.expiration_date,
-    ec.is_confirmed,    
-  FROM public.users u
-  JOIN public.email_confirmations ec ON ec.user_id = u.id
-  WHERE u.email = $1
-    AND ec.expiration_date > NOW()
-    AND ec.is_confirmed = FALSE
+  u.id AS "userId",
+  u.login,
+  u.email,    
+  ec.confirmation_code,
+  ec.expiration_date,
+  ec.is_confirmed
+FROM public.users u
+LEFT JOIN public.email_confirmations ec 
+  ON ec.user_id = u.id 
+  AND ec.expiration_date > NOW()
+WHERE u.email = $1
   `,
       [email],
     );
 
-    if (!result[0]) {
-      throw new NotFoundException();
+    if (!result.length) {
+      throw new DomainException({
+        code: DomainExceptionCode.BadRequest,
+        message: 'Something wrong with email',
+        extensions: [
+          {
+            field: 'email',
+            message: 'Email not found',
+          },
+        ],
+      });
     }
 
     return result[0];

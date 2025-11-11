@@ -15,13 +15,13 @@ export class AuthEmailConfirmationUseCase
 
   async execute({ body }: AuthEmailConfirmationCommand): Promise<void> {
     try {
-      const { is_confirmed } =
-        await this.usersRepository.getUserAndEmailConfirmationDataOrNotFounFail(
+      const { is_confirmed, userId } =
+        await this.usersRepository.getUserAndEmailConfirmationDataByCodeOrNotFounFail(
           body.code,
         );
 
       if (!is_confirmed) {
-        await this.usersRepository.changeEmailConfirmationStatus(body.code);
+        await this.usersRepository.setIsConfirmedEmailConfirmationCode(userId);
       }
     } catch (er) {
       throw new DomainException({
