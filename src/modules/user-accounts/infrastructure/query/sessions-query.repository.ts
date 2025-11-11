@@ -1,34 +1,30 @@
 import { Injectable } from '@nestjs/common';
 import { Session } from '../../domain/session/session.entity';
 import { SessionViewDto } from '../../dto/session/session-view.dto';
+import { DataSource } from 'typeorm';
+import { InjectDataSource } from '@nestjs/typeorm';
 
 @Injectable()
 export class SessionsQueryRepository {
-  constructor() {} // SessionModelType, // private SessionModel: any, // @InjectModel(Session.name)
+  constructor(@InjectDataSource() private dataSource: DataSource) {} // SessionModelType, // private SessionModel: any, // @InjectModel(Session.name)
 
-  async findManyForCurrentUser(userId: string): Promise<SessionViewDto[]> {
-    // const items = await this.SessionModel.find({
-    //   userId: '', // new Types.ObjectId(userId),
-    //   isRevoked: false,
-    //   expiresAt: { $gt: new Date() },
-    // })
-    //   .sort({ lastActiveDate: -1 })
-    //   .lean();
+  async findManyForCurrentUser(userId: number): Promise<SessionViewDto[]> {
+    const result = await this.dataSource.query(
+      `
+    SELECT
+      ip,
+      device_name AS title,
+      last_active_date AS "lastActiveDate",
+      device_id AS "deviceId"
+    FROM sessions
+    WHERE user_id = $1
+      AND is_revoked = false
+      AND expires_at > NOW()
+    ORDER BY last_active_date DESC
+    `,
+      [userId],
+    );
 
-    // return items.map((item) => ({
-    //   ip: item.ip,
-    //   title: item.deviceName,
-    //   lastActiveDate: item.lastActiveDate.toISOString(),
-    //   deviceId: item.deviceId,
-    // }));
-
-    return [
-      {
-        ip: '',
-        title: '',
-        lastActiveDate: '',
-        deviceId: '',
-      },
-    ];
+    return result;
   }
 }

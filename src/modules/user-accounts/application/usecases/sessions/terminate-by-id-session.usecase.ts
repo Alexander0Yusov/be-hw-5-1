@@ -15,11 +15,11 @@ export class TerminateByIdUseCase
   constructor(private sessionsRepository: SessionsRepository) {}
 
   async execute({ dto }: TerminateByIdCommand): Promise<void> {
-    const session = await this.sessionsRepository.findByDeviceIdOrNotFoundFail(
+    const userId = await this.sessionsRepository.findByDeviceIdOrNotFoundFail(
       dto.deviceId,
     );
 
-    if (session.userId.toString() !== dto.id) {
+    if (userId.userId !== Number(dto.id)) {
       throw new DomainException({
         code: DomainExceptionCode.Forbidden,
         message: 'Forbidden error',
@@ -27,7 +27,7 @@ export class TerminateByIdUseCase
     }
 
     await this.sessionsRepository.deleteByDeviceIdAndUserId(
-      dto.id,
+      Number(dto.id),
       dto.deviceId,
     );
   }

@@ -16,6 +16,8 @@ export class GetAllSessionsHandler
   ) {}
 
   async execute({ dto }: GetAllSessionsQuery): Promise<SessionViewDto[]> {
-    return await this.sessionsQueryRepository.findManyForCurrentUser(dto.id);
+    return await this.sessionsQueryRepository.findManyForCurrentUser(
+      Number(dto.id),
+    );
   }
 }

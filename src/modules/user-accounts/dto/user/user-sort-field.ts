@@ -1,5 +1,5 @@
 export enum UserSortField {
-  CreatedAt = 'createdAt',
+  CreatedAt = 'createdAt', // !! snake_case for sql
   Login = 'login',
   Email = 'email',
 }

@@ -10,10 +10,8 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { UserInputDto } from '../dto/user/user-input.dto';
-import { UsersService } from '../application/users.service';
 import { LocalAuthGuard } from '../guards/local/local-auth.guard';
 import { UserContextDto } from '../guards/dto/user-context.dto';
-import { AuthService } from '../application/auth.service';
 import { ExtractUserFromRequest } from '../guards/decorators/param/extract-user-from-request.decorator';
 import { JwtAuthGuard } from '../guards/bearer/jwt-auth.guard';
 import { MeViewDto } from '../dto/user/user-view.dto';
@@ -21,7 +19,7 @@ import { UpdateUserDto } from '../dto/user/create-user-domain.dto';
 import { PasswordRecoveryDto } from '../dto/user/password-recovery.dto';
 import { ConfirmationCodeDto } from '../dto/user/confirmation-code.dto';
 import type { Request, Response } from 'express';
-import { CommandBus } from '@nestjs/cqrs';
+import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { CreateTokensPairCommand } from '../application/usecases/auth/create-tokens-pair.usecase';
 import { CreateSessionCommand } from '../application/usecases/sessions/create-session.usecase';
 import { RefreshJwtAuthGuard } from '../guards/bearer-refresh/refresh-jwt-auth.guard';
@@ -30,21 +28,25 @@ import { Device } from '../guards/decorators/param/extract-user-from-cookie.deco
 import { RevokingSessionCommand } from '../application/usecases/sessions/revoking-session.usecase';
 import { Throttle } from '@nestjs/throttler';
 import { UpdateSessionCommand } from '../application/usecases/sessions/update-session.usecase';
+import { AuthRegisterCommand } from '../application/usecases/auth/auth-register.usecase';
+import { AuthEmailConfirmationCommand } from '../application/usecases/auth/auth-email-confirmation.usecase';
+import { AuthEmailResendConfirmationCommand } from '../application/usecases/auth/auth-email-resend-confirmation.usecase';
+import { AuthSendRecoveryPasswordCodeCommand } from '../application/usecases/auth/auth-send-recovery-password-code.usecase';
+import { AuthNewPasswordApplyingCommand } from '../application/usecases/auth/auth-new-password-applying.usecase';
+import { GetMeQuery } from '../application/usecases/auth/get-me.query-handler';
 
 @Controller('auth')
 export class AuthController {
   constructor(
     private commandBus: CommandBus,
-    private usersService: UsersService,
-    private authService: AuthService,
-    // private authQueryRepository: any, // AuthQueryRepository,
+    private queryBus: QueryBus,
   ) {}
 
   @Post('registration')
   @Throttle({ default: {} })
   @HttpCode(HttpStatus.NO_CONTENT)
   async registration(@Body() body: UserInputDto): Promise<void> {
-    // return await this.usersService.registerUser(body);
+    await this.commandBus.execute(new AuthRegisterCommand(body));
   }
 
   @Post('login')
@@ -111,8 +113,8 @@ export class AuthController {
 
   @Get('me')
   @UseGuards(JwtAuthGuard)
-  async me(@ExtractUserFromRequest() user: UserContextDto): Promise<any> {
-  // MeViewDto
+  async me(@ExtractUserFromRequest() user: UserContextDto): Promise<MeViewDto> {
+    return await this.queryBus.execute(new GetMeQuery({ id: user.id }));
     // return await this.authQueryRepository.me(user.id);
   }
 
@@ -120,30 +122,36 @@ export class AuthController {
   @Throttle({ default: {} })
   @HttpCode(HttpStatus.NO_CONTENT)
   async passwordRecovery(@Body() body: UpdateUserDto) {
-    return await this.authService.sendRecoveryPasswordCode(body.email);
+    await this.commandBus.execute(
+      new AuthSendRecoveryPasswordCodeCommand(body),
+    );
+    // return await this.authService.sendRecoveryPasswordCode(body.email);
   }
 
   @Post('new-password')
   @Throttle({ default: {} })
   @HttpCode(HttpStatus.NO_CONTENT)
   async newPassword(@Body() body: PasswordRecoveryDto) {
-    return await this.authService.newPasswordApplying(
-      body.newPassword,
-      body.recoveryCode,
-    );
+    await this.commandBus.execute(new AuthNewPasswordApplyingCommand(body));
+    // return await this.authService.newPasswordApplying(
+    //   body.newPassword,
+    //   body.recoveryCode,
+    // );
   }
 
   @Post('registration-confirmation')
   @Throttle({ default: {} })
   @HttpCode(HttpStatus.NO_CONTENT)
   async registrationConfirmation(@Body() body: ConfirmationCodeDto) {
-    return await this.authService.confirmEmail(body.code);
+    await this.commandBus.execute(new AuthEmailConfirmationCommand(body));
   }
 
   @Post('registration-email-resending')
   @Throttle({ default: {} })
   @HttpCode(HttpStatus.NO_CONTENT)
   async registrationEmailResending(@Body() body: UpdateUserDto) {
-    return await this.authService.resendEmailConfirmationCode(body.email);
+    await this.commandBus.execute(new AuthEmailResendConfirmationCommand(body));
+    // return await this.authService.resendEmailConfirmationCode(body.email);
+    //поубирать устаревшие сервисы везде !!
   }
 }

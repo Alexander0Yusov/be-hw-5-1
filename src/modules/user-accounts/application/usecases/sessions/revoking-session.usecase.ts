@@ -12,12 +12,8 @@ export class RevokingSessionUseCase
   constructor(private sessionsRepository: SessionsRepository) {}
 
   async execute({ dto }: RevokingSessionCommand): Promise<void> {
-    const session = await this.sessionsRepository.findByDeviceIdOrNotFoundFail(
+    await this.sessionsRepository.revokingSessionByDeviceIdOrNotFoundFail(
       dto.deviceId,
     );
-
-    session.revoking();
-
-    await this.sessionsRepository.save(session);
   }
 }

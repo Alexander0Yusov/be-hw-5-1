@@ -32,6 +32,11 @@ import { TerminateByIdUseCase } from './application/usecases/sessions/terminate-
 import { UpdateSessionUseCase } from './application/usecases/sessions/update-session.usecase';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard } from '@nestjs/throttler';
+import { CreateUserUseCase } from './application/usecases/users/create-user.usecase';
+import { DeleteUserUseCase } from './application/usecases/users/delete-user.usecase';
+import { AuthEmailConfirmationUseCase } from './application/usecases/auth/auth-email-confirmation.usecase';
+import { AuthEmailResendConfirmationUseCase } from './application/usecases/auth/auth-email-resend-confirmation.usecase';
+import { AuthRegisterUseCase } from './application/usecases/auth/auth-register.usecase';
 
 export const CommandHandlers = [
   CreateTokensPairUseCase,
@@ -40,6 +45,13 @@ export const CommandHandlers = [
   RevokingSessionUseCase,
   TerminateByIdUseCase,
   TerminateAllExcludeCurrentSessionUseCase,
+  //
+  CreateUserUseCase,
+  DeleteUserUseCase,
+
+  AuthEmailConfirmationUseCase,
+  AuthEmailResendConfirmationUseCase,
+  AuthRegisterUseCase,
 ];
 
 export const QueryHandlers = [GetAllSessionsHandler];

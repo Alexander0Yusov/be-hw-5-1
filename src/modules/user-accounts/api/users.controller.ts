@@ -20,40 +20,46 @@ import { GetUsersQueryParams } from '../dto/user/get-users-query-params.input-dt
 import { UpdateUserDto } from '../dto/user/create-user-domain.dto';
 import { BasicAuthGuard } from '../guards/basic/basi-auth.guard';
 import { UsersRepository } from '../infrastructure/users.repository';
+import { CommandBus } from '@nestjs/cqrs';
+import { CreateUserCommand } from '../application/usecases/users/create-user.usecase';
+import { DeleteUserCommand } from '../application/usecases/users/delete-user.usecase';
+import { SkipThrottle } from '@nestjs/throttler';
 
-@Controller('users')
+@SkipThrottle()
+@Controller()
 export class UsersController {
   constructor(
+    private readonly commandBus: CommandBus,
     private usersService: UsersService,
     private usersRepository: UsersRepository,
     private usersQueryRepository: UsersQueryRepository,
   ) {}
 
   @UseGuards(BasicAuthGuard)
-  @Post()
+  @Post('users')
   async create(@Body() dto: UserInputDto): Promise<UserViewDto | null> {
     // const userId = await this.usersService.createUser(dto);
 
     return null;
   }
 
-  @Get(':id')
+  @Get('users/:id')
   async getById(@Param('id') id: string): Promise<UserViewDto | null> {
     // return this.usersQueryRepository.findByIdOrNotFoundFail(id);
     return null;
   }
 
-  @Get()
+  @Get('users')
   // @UseGuards(BasicAuthGuard)
   async getAll(
     @Query() query: GetUsersQueryParams,
   ): Promise<PaginatedViewDto<UserViewDto[]> | string> {
     // return await this.usersQueryRepository.getAll(query);
 
-    return await this.usersRepository.findAll();
+    return '';
   }
 
-  @Put(':id')
+  @Put('users/:id')
   async updateUser(
     @Param('id') id: string,
     @Body() body: UpdateUserDto,
@@ -63,10 +69,38 @@ export class UsersController {
     return null;
   }
 
-  @Delete(':id')
+  @Delete('users/:id')
   @UseGuards(BasicAuthGuard)
   @HttpCode(HttpStatus.NO_CONTENT)
   async deleteUser(@Param('id') id: string): Promise<void> {
     // return this.usersService.deleteUser(id);
+  }
+
+  //
+  @Post('sa/users')
+  @UseGuards(BasicAuthGuard)
+  async createBySa(@Body() dto: UserInputDto): Promise<UserViewDto | null> {
+    // const userId = await this.usersService.createUser(dto);
+
+    const userId = await this.commandBus.execute(new CreateUserCommand(dto));
+    return await this.usersQueryRepository.findUserByIdOrNotFindFail(userId);
+  }
+
+  @Get('sa/users')
+  @UseGuards(BasicAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  async getAllBySa(
+    @Query() query: GetUsersQueryParams,
+  ): Promise<PaginatedViewDto<UserViewDto[]>> {
+    // return await this.usersQueryRepository.getAll(query);
+    return await this.usersQueryRepository.findAll(query);
+  }
+
+  @Delete('sa/users/:id')
+  @UseGuards(BasicAuthGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async deleteBySa(@Param('id') id: string): Promise<void> {
+    // return this.usersService.deleteUser(id);
+    await this.commandBus.execute(new DeleteUserCommand({ id }));
   }
 }

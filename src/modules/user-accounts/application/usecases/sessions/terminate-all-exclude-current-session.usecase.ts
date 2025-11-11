@@ -15,6 +15,9 @@ export class TerminateAllExcludeCurrentSessionUseCase
   async execute({
     dto,
   }: TerminateAllExcludeCurrentSessionCommand): Promise<void> {
-    await this.sessionsRepository.deleteManyExceptCurrent(dto.id, dto.deviceId);
+    await this.sessionsRepository.deleteManyExceptCurrent(
+      Number(dto.id),
+      dto.deviceId,
+    );
   }
 }

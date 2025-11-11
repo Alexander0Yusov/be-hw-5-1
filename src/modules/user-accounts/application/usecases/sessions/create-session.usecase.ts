@@ -2,7 +2,6 @@ import { Inject } from '@nestjs/common';
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { JwtService } from '@nestjs/jwt';
 import { REFRESH_TOKEN_STRATEGY_INJECT_TOKEN } from 'src/modules/user-accounts/constants/auth-tokens.inject-constants';
-import { Session } from 'src/modules/user-accounts/domain/session/session.entity';
 import { CreateSessionDomainDto } from 'src/modules/user-accounts/dto/session/create-session-domain.dto';
 import { JwtRefreshPayload } from 'src/modules/user-accounts/dto/session/jwt-refresh-payload.dto';
 import { SessionInputDto } from 'src/modules/user-accounts/dto/session/session-input.dto';
@@ -33,7 +32,7 @@ export class CreateSessionUseCase
 
     const newSession: CreateSessionDomainDto = {
       deviceId: deviceId,
-      userId: '', // new Types.ObjectId(id),
+      userId: Number(id),
       ip: dto.ip,
       deviceName: dto.deviceName,
       expiresAt: new Date(exp * 1000),
@@ -41,7 +40,6 @@ export class CreateSessionUseCase
       isRevoked: false,
     };
 
-    // const session = this.SessionModel.createInstance(newSession);
-    // await this.sessionsRepository.save(session);
+    await this.sessionsRepository.create(newSession);
   }
 }

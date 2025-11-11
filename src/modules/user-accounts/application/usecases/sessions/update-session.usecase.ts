@@ -21,15 +21,14 @@ export class UpdateSessionUseCase
   ) {}
 
   async execute({ dto }: UpdateSessionCommand): Promise<void> {
-    const { id, deviceId, iat, exp } = (await this.refreshTokenContext.decode(
+    const { deviceId, iat, exp } = (await this.refreshTokenContext.decode(
       dto.refreshToken,
     )) as unknown as JwtRefreshPayload;
 
-    const session =
-      await this.sessionsRepository.findByDeviceIdOrNotFoundFail(deviceId);
-
-    session.updateExpAndIatTimes(new Date(exp * 1000), new Date(iat * 1000));
-
-    await this.sessionsRepository.save(session);
+    await this.sessionsRepository.updateExpAndIatTimesOrNotFoundFail(
+      deviceId,
+      new Date(exp * 1000),
+      new Date(iat * 1000),
+    );
   }
 }

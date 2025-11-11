@@ -20,22 +20,21 @@ export class AuthService {
     login: string,
     password: string,
   ): Promise<UserContextDto | null> {
-    // const user = await this.usersRepository.findByEmailOrLogin(login);
-    // if (!user) {
-    //   return null;
-    // }
+    const user = await this.usersRepository.findByLoginOrEmail(login);
+    if (!user) {
+      return null;
+    }
 
-    // const isPasswordValid = await this.cryptoService.comparePasswords({
-    //   password,
-    //   hash: user.passwordHash,
-    // });
+    const isPasswordValid = await this.cryptoService.comparePasswords({
+      password,
+      hash: user.password_hash,
+    });
 
-    // if (!isPasswordValid) {
-    //   return null;
-    // }
+    if (!isPasswordValid) {
+      return null;
+    }
 
-    // return { id: user.id.toString() };
-    return null;
+    return { id: user.id.toString() };
   }
 
   async sendRecoveryPasswordCode(email: string): Promise<void> {

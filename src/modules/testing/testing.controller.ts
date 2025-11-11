@@ -17,8 +17,7 @@ export class TestingController {
   async deleteAll() {
     const tables = [
       'users',
-      'posts',
-      'comments',
+      'sessions',
       'email_confirmations',
       'password_recoveries',
     ];
